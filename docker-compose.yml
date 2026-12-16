@@ -1,0 +1,108 @@
+# Local, single-node development stack. Never expose these ports publicly.
+name: ecommerce-data
+
+services:
+  kafka:
+    image: apache/kafka:4.1.2
+    profiles: ["streaming"]
+    hostname: kafka
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-9092}:9092"
+    environment:
+      CLUSTER_ID: "${KAFKA_CLUSTER_ID:?Run make env first}"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+      KAFKA_LISTENERS: "INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:29093"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:19092,EXTERNAL://localhost:${KAFKA_PORT:-9092}"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    mem_limit: 1536m
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list >/dev/null"]
+      interval: 15s
+      timeout: 15s
+      retries: 12
+      start_period: 45s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    hostname: seaweedfs
+    restart: unless-stopped
+    command:
+      - mini
+      - -dir=/data
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+      - -admin.allowInsecureBind=false
+      - -webdav.allowInsecureBind=false
+    environment:
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:?Run make env first}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:?Run make env first}"
+      S3_BUCKET: "${S3_BUCKET:-ecommerce-lake}"
+    ports:
+      - "127.0.0.1:${SEAWEED_S3_PORT:-8333}:8333"
+    volumes:
+      - seaweed-data:/data
+    mem_limit: 1024m
+    cpus: 1.0
+    healthcheck:
+      # An authenticated ListObjectsV2 verifies both S3 readiness and the lake bucket.
+      test:
+        - CMD-SHELL
+        - >-
+          curl --fail --silent --show-error --max-time 8
+          --aws-sigv4 'aws:amz:us-east-1:s3'
+          --user "$$${AWS_ACCESS_KEY_ID}:$$${AWS_SECRET_ACCESS_KEY}"
+          "http://127.0.0.1:8333/$$${S3_BUCKET}?list-type=2" >/dev/null
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+  postgres:
+    image: postgres:17.12-bookworm
+    hostname: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-ecommerce}"
+      POSTGRES_USER: "${POSTGRES_USER:-ecommerce}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Run make env first}"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    mem_limit: 768m
+    cpus: 1.0
+    healthcheck:
+      # TCP + a real authenticated query; pg_isready alone cannot verify credentials.
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$${POSTGRES_PASSWORD}" psql --no-password --host=127.0.0.1
+          --username="$$${POSTGRES_USER}" --dbname="$$${POSTGRES_DB}"
+          --tuples-only --no-align --command='SELECT 1' | grep -qx 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  kafka-data:
+  seaweed-data:
+  postgres-data:

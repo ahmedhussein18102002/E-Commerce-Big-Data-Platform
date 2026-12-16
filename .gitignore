@@ -1,0 +1,20 @@
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+
+# Datasets and pipeline output
+data/*
+!data/.gitkeep
+checkpoints/
+warehouse-output/
+
+# Python and developer tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
