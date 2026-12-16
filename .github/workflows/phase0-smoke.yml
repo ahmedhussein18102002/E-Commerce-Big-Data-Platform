@@ -1,0 +1,33 @@
+name: Phase 0 infrastructure smoke check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docker-compose.yml
+      - Makefile
+      - .env.example
+      - scripts/**
+      - tests/**
+      - .github/workflows/phase0-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check helper tests
+        run: make test
+      - name: Start services and verify health
+        run: make smoke
+      - name: Collect container status
+        if: always()
+        run: docker compose --profile streaming ps --all
+      - name: Stop containers
+        if: always()
+        run: docker compose --profile streaming down --volumes
