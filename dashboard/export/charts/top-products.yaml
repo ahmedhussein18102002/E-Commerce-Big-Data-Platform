@@ -1,0 +1,29 @@
+{
+  "slice_name": "Last 5 minutes \u2014 popular products (synthetic events)",
+  "viz_type": "table",
+  "params": {
+    "viz_type": "table",
+    "query_mode": "raw",
+    "all_columns": [
+      "product_id",
+      "category",
+      "purchases",
+      "views",
+      "carts"
+    ],
+    "order_by_cols": [
+      "[\"purchases\", false]"
+    ],
+    "row_limit": 20,
+    "adhoc_filters": [],
+    "time_range": "No filter",
+    "include_search": true,
+    "page_length": 15,
+    "show_cell_bars": false,
+    "slice_id": 4
+  },
+  "uuid": "eb8a2b91-3f08-563a-addd-5a8c3ddcd172",
+  "dataset_uuid": "b34a8160-64a5-5425-9977-b3171c46d0b9",
+  "version": "1.0.0",
+  "cache_timeout": -1
+}

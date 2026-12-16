@@ -1,0 +1,12 @@
+{
+  "database_name": "E-commerce warehouse",
+  "sqlalchemy_uri": "postgresql+psycopg2://dashboard_reader:REPLACE_ME@postgres:5432/ecommerce",
+  "uuid": "af919832-09a2-5d0f-8590-382f53551047",
+  "version": "1.0.0",
+  "expose_in_sqllab": false,
+  "allow_ctas": false,
+  "allow_cvas": false,
+  "allow_dml": false,
+  "allow_csv_upload": false,
+  "extra": {}
+}

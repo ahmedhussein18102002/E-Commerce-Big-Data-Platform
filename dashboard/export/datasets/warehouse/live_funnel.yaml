@@ -1,0 +1,56 @@
+{
+  "table_name": "live_funnel",
+  "schema": "analytics",
+  "uuid": "075d0741-34c6-52fb-8b20-886245dfd271",
+  "database_uuid": "af919832-09a2-5d0f-8590-382f53551047",
+  "version": "1.0.0",
+  "main_dttm_col": null,
+  "columns": [
+    {
+      "column_name": "stage_order",
+      "type": "INTEGER",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "stage",
+      "type": "TEXT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "sessions",
+      "type": "BIGINT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "drop_off",
+      "type": "BIGINT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "percent_of_view",
+      "type": "NUMERIC",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    }
+  ],
+  "metrics": [
+    {
+      "metric_name": "count",
+      "expression": "COUNT(*)"
+    }
+  ]
+}

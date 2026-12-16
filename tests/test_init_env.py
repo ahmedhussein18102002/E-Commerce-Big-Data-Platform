@@ -45,6 +45,16 @@ class EnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "placeholders"):
             initialize(self.root)
 
+    def test_phase_zero_env_is_extended_without_changing_secrets(self):
+        target = self.root / ".env"
+        original = "POSTGRES_PASSWORD=old-password\nKAFKA_CLUSTER_ID=old-cluster\n"
+        target.write_text(original)
+        self.assertFalse(initialize(self.root))
+        updated = target.read_text()
+        self.assertTrue(updated.startswith(original))
+        self.assertIn("SUPERSET_SECRET_KEY=", updated)
+        self.assertNotIn("GENERATE_ME", updated)
+
     def test_bad_template_rejected_without_creating_env(self):
         (self.root / ".env.example").write_text("POSTGRES_PASSWORD=GENERATE_ME\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "template entry"):

@@ -1,0 +1,64 @@
+{
+  "table_name": "repeat_customers",
+  "schema": "analytics",
+  "uuid": "e1b0755c-f4b4-5aa3-aab8-97e789d05c1b",
+  "database_uuid": "af919832-09a2-5d0f-8590-382f53551047",
+  "version": "1.0.0",
+  "main_dttm_col": null,
+  "columns": [
+    {
+      "column_name": "customer_unique_id",
+      "type": "TEXT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "last_purchase",
+      "type": "DATE",
+      "is_dttm": true,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "recency_days",
+      "type": "INTEGER",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "frequency",
+      "type": "BIGINT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "monetary",
+      "type": "NUMERIC",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "repeat_buyer",
+      "type": "BOOLEAN",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    }
+  ],
+  "metrics": [
+    {
+      "metric_name": "count",
+      "expression": "COUNT(*)"
+    }
+  ]
+}

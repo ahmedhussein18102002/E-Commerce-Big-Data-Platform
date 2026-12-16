@@ -1,0 +1,30 @@
+{
+  "slice_name": "Revenue, distinct orders and AOV by date/category/region",
+  "viz_type": "table",
+  "params": {
+    "viz_type": "table",
+    "query_mode": "raw",
+    "all_columns": [
+      "order_date",
+      "category",
+      "region",
+      "revenue",
+      "orders",
+      "aov"
+    ],
+    "order_by_cols": [
+      "[\"order_date\", false]"
+    ],
+    "row_limit": 10000,
+    "adhoc_filters": [],
+    "time_range": "No filter",
+    "include_search": true,
+    "page_length": 15,
+    "show_cell_bars": false,
+    "slice_id": 2
+  },
+  "uuid": "10a0aac2-16ad-53b8-b7aa-378961756586",
+  "dataset_uuid": "fdd0cbd4-f61d-5ac8-b75f-abb71490950b",
+  "version": "1.0.0",
+  "cache_timeout": -1
+}

@@ -1,0 +1,64 @@
+{
+  "table_name": "daily_sales",
+  "schema": "analytics",
+  "uuid": "fdd0cbd4-f61d-5ac8-b75f-abb71490950b",
+  "database_uuid": "af919832-09a2-5d0f-8590-382f53551047",
+  "version": "1.0.0",
+  "main_dttm_col": "order_date",
+  "columns": [
+    {
+      "column_name": "order_date",
+      "type": "DATE",
+      "is_dttm": true,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "category",
+      "type": "TEXT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "region",
+      "type": "TEXT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "revenue",
+      "type": "NUMERIC",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "orders",
+      "type": "BIGINT",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    },
+    {
+      "column_name": "aov",
+      "type": "NUMERIC",
+      "is_dttm": false,
+      "groupby": true,
+      "filterable": true,
+      "is_active": true
+    }
+  ],
+  "metrics": [
+    {
+      "metric_name": "count",
+      "expression": "COUNT(*)"
+    }
+  ]
+}

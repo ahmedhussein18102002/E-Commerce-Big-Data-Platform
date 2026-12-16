@@ -1,0 +1,30 @@
+{
+  "slice_name": "Repeat customers \u2014 recency, frequency, monetary value (BRL)",
+  "viz_type": "table",
+  "params": {
+    "viz_type": "table",
+    "query_mode": "raw",
+    "all_columns": [
+      "customer_unique_id",
+      "last_purchase",
+      "recency_days",
+      "frequency",
+      "monetary",
+      "repeat_buyer"
+    ],
+    "order_by_cols": [
+      "[\"frequency\", false]"
+    ],
+    "row_limit": 1000,
+    "adhoc_filters": [],
+    "time_range": "No filter",
+    "include_search": true,
+    "page_length": 15,
+    "show_cell_bars": false,
+    "slice_id": 5
+  },
+  "uuid": "10cfe4e7-743f-58ac-890f-09ae90f5ce0a",
+  "dataset_uuid": "e1b0755c-f4b4-5aa3-aab8-97e789d05c1b",
+  "version": "1.0.0",
+  "cache_timeout": -1
+}

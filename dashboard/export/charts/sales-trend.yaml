@@ -1,0 +1,26 @@
+{
+  "slice_name": "Daily merchandise revenue (BRL)",
+  "viz_type": "echarts_timeseries_line",
+  "params": {
+    "viz_type": "echarts_timeseries_line",
+    "x_axis": "order_date",
+    "granularity_sqla": "order_date",
+    "time_grain_sqla": "P1D",
+    "metrics": [
+      "revenue_brl"
+    ],
+    "groupby": [],
+    "adhoc_filters": [],
+    "time_range": "No filter",
+    "row_limit": 10000,
+    "show_legend": false,
+    "rich_tooltip": true,
+    "color_scheme": "supersetColors",
+    "y_axis_format": ",.2f",
+    "slice_id": 1
+  },
+  "uuid": "0d93a90e-e484-58f0-a41d-fdb5c0bff24e",
+  "dataset_uuid": "b91c602b-f2a5-54bd-b068-35d35a5c500f",
+  "version": "1.0.0",
+  "cache_timeout": -1
+}

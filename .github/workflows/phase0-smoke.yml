@@ -1,33 +1,41 @@
-name: Phase 0 infrastructure smoke check
+name: E-commerce platform CI
 
 on:
   push:
     branches: [main]
-    paths:
-      - docker-compose.yml
-      - Makefile
-      - .env.example
-      - scripts/**
-      - tests/**
-      - .github/workflows/phase0-smoke.yml
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  smoke:
+  unit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Check helper tests
+      - name: Unit tests
         run: make test
-      - name: Start services and verify health
-        run: make smoke
-      - name: Collect container status
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate full Compose model
+        run: make config
+      - name: Spark transformations and negative data
+        run: make test-spark
+      - name: Real service integration with generated fixture
+        run: make integration RUN_ID="ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Container status
         if: always()
-        run: docker compose --profile streaming ps --all
-      - name: Stop containers
+        env:
+          COMPOSE_PROJECT_NAME: ecommerce-integration
+        run: docker compose --profile "*" ps --all
+      - name: Clean disposable containers and volumes
         if: always()
-        run: docker compose --profile streaming down --volumes
+        env:
+          COMPOSE_PROJECT_NAME: ecommerce-integration
+        run: docker compose --profile "*" down --volumes --remove-orphans

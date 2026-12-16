@@ -1,0 +1,29 @@
+{
+  "slice_name": "Last 24 hours \u2014 synthetic session funnel and drop-off",
+  "viz_type": "table",
+  "params": {
+    "viz_type": "table",
+    "query_mode": "raw",
+    "all_columns": [
+      "stage_order",
+      "stage",
+      "sessions",
+      "drop_off",
+      "percent_of_view"
+    ],
+    "order_by_cols": [
+      "[\"stage_order\", true]"
+    ],
+    "row_limit": 3,
+    "adhoc_filters": [],
+    "time_range": "No filter",
+    "include_search": true,
+    "page_length": 15,
+    "show_cell_bars": false,
+    "slice_id": 3
+  },
+  "uuid": "39fc8878-452d-5cf6-869e-3a9824347a1f",
+  "dataset_uuid": "075d0741-34c6-52fb-8b20-886245dfd271",
+  "version": "1.0.0",
+  "cache_timeout": -1
+}

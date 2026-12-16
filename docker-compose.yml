@@ -1,6 +1,26 @@
 # Local, single-node development stack. Never expose these ports publicly.
 name: ecommerce-data
 
+# Shared pipeline runtime; only explicitly enabled profiles run.
+x-pipeline-env: &pipeline-env
+  AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:?Run make env}"
+  AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:?Run make env}"
+  S3_BUCKET: "${S3_BUCKET:-ecommerce-lake}"
+  S3_ENDPOINT: "http://seaweedfs:8333"
+  POSTGRES_DB: "${POSTGRES_DB:-ecommerce}"
+  POSTGRES_USER: "${POSTGRES_USER:-ecommerce}"
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Run make env}"
+  POSTGRES_HOST: postgres
+  WAREHOUSE_READER_PASSWORD: "${WAREHOUSE_READER_PASSWORD:?Run make env}"
+  AIRFLOW_DB_PASSWORD: "${AIRFLOW_DB_PASSWORD:?Run make env}"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:19092"
+  CLICKSTREAM_TOPIC: "${CLICKSTREAM_TOPIC:-clickstream}"
+  OLIST_INPUT_DIR: /data/olist
+  TZ: UTC
+
+x-pipeline-volumes: &pipeline-volumes
+  - "${OLIST_DATA_DIR:-./data/olist}:/data/olist:ro"
+
 services:
   kafka:
     image: apache/kafka:4.1.2
@@ -68,8 +88,8 @@ services:
         - >-
           curl --fail --silent --show-error --max-time 8
           --aws-sigv4 'aws:amz:us-east-1:s3'
-          --user "$$${AWS_ACCESS_KEY_ID}:$$${AWS_SECRET_ACCESS_KEY}"
-          "http://127.0.0.1:8333/$$${S3_BUCKET}?list-type=2" >/dev/null
+          --user "$${AWS_ACCESS_KEY_ID}:$${AWS_SECRET_ACCESS_KEY}"
+          "http://127.0.0.1:8333/$${S3_BUCKET}?list-type=2" >/dev/null
       interval: 10s
       timeout: 10s
       retries: 15
@@ -94,15 +114,144 @@ services:
       test:
         - CMD-SHELL
         - >-
-          PGPASSWORD="$$${POSTGRES_PASSWORD}" psql --no-password --host=127.0.0.1
-          --username="$$${POSTGRES_USER}" --dbname="$$${POSTGRES_DB}"
+          PGPASSWORD="$${POSTGRES_PASSWORD}" psql --no-password --host=127.0.0.1
+          --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"
           --tuples-only --no-align --command='SELECT 1' | grep -qx 1
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 20s
 
+  pipeline:
+    profiles: ["jobs"]
+    image: ecommerce-pipeline:4.1.2
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment: *pipeline-env
+    volumes: *pipeline-volumes
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    mem_limit: 3g
+    cpus: 2.0
+
+  stream:
+    profiles: ["live"]
+    image: ecommerce-pipeline:4.1.2
+    restart: unless-stopped
+    environment:
+      <<: *pipeline-env
+      SPARK_IVY_DIR: /checkpoints/ivy
+      STREAM_CHECKPOINT: /checkpoints/clickstream-v1
+    command: ["python", "-m", "spark.stream"]
+    volumes:
+      - stream-checkpoints:/checkpoints
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    mem_limit: 3g
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/stream-ready"]
+      interval: 10s
+      timeout: 2s
+      retries: 40
+      start_period: 20s
+
+  producer:
+    profiles: ["live"]
+    image: ecommerce-pipeline:4.1.2
+    restart: unless-stopped
+    environment: *pipeline-env
+    volumes: *pipeline-volumes
+    command: ["python", "-m", "generator.produce"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      stream:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
+
+  airflow:
+    profiles: ["orchestration"]
+    image: ecommerce-airflow:3.1.8
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    restart: unless-stopped
+    command: ["bash", "/opt/project/airflow/start.sh"]
+    environment:
+      <<: *pipeline-env
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/local-passwords.json
+      AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Run make env}"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://airflow_meta:${AIRFLOW_DB_PASSWORD:?Run make env}@postgres:5432/airflow_meta"
+      AIRFLOW_ADMIN_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:?Run make env}"
+    volumes:
+      - airflow-home:/opt/airflow
+      - "${OLIST_DATA_DIR:-./data/olist}:/data/olist:ro"
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    mem_limit: 4g
+    cpus: 3.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v2/monitor/health', timeout=5).read()"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+
+  superset:
+    profiles: ["dashboard"]
+    image: ecommerce-superset:6.0.0
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    restart: unless-stopped
+    command: ["sh", "/app/dashboard/start.sh"]
+    environment:
+      SUPERSET_SECRET_KEY: "${SUPERSET_SECRET_KEY:?Run make env}"
+      SUPERSET_ADMIN_PASSWORD: "${SUPERSET_ADMIN_PASSWORD:?Run make env}"
+      WAREHOUSE_READER_PASSWORD: "${WAREHOUSE_READER_PASSWORD:?Run make env}"
+      POSTGRES_DB: "${POSTGRES_DB:-ecommerce}"
+    volumes:
+      - superset-home:/app/superset_home
+    ports:
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 2g
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=5).read()"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+
 volumes:
   kafka-data:
   seaweed-data:
   postgres-data:
+  stream-checkpoints:
+  airflow-home:
+  superset-home:

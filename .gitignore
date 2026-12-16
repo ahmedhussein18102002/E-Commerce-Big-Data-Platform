@@ -18,3 +18,9 @@ venv/
 .idea/
 .vscode/
 .DS_Store
+
+# Local Spark and tool artifacts
+spark-warehouse/
+metastore_db/
+.ivy2/
+spark-tests.log
